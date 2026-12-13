@@ -1,0 +1,28 @@
+<?php
+/** Machine-readable OpenAPI contract for server-side booking agents. */
+declare(strict_types=1);
+require __DIR__ . '/_boot.php';
+$ok = ['description' => 'Successful JSON response'];
+$error = ['description' => 'JSON error: examine ok, error or errors'];
+$param = static fn(string $name, string $description, bool $required = false, string $type = 'string'): array => ['name' => $name, 'in' => 'query', 'required' => $required, 'description' => $description, 'schema' => ['type' => $type]];
+$auth = [['apiKey' => []], ['bearerKey' => []]];
+$public = [];
+$paths = [
+    '/api/services.php' => ['get' => ['operationId' => 'getServices', 'summary' => 'List active public services and starting prices', 'security' => $public, 'parameters' => [$param('category', 'Optional category slug')], 'responses' => ['200' => $ok]]],
+    '/api/employees.php' => ['get' => ['operationId' => 'getTechnicians', 'summary' => 'List public technician profiles', 'security' => $public, 'responses' => ['200' => $ok]]],
+    '/api/appointments.php' => ['get' => ['operationId' => 'getAvailability', 'summary' => 'List available 60-minute slots; no API key needed', 'security' => $public, 'parameters' => [
+        ['name' => 'action', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['slots'], 'default' => 'slots']], $param('date', 'Local date YYYY-MM-DD', true), $param('employee', 'Optional public technician user ID', false, 'integer')], 'responses' => ['200' => $ok, '404' => $error, '422' => $error]]],
+    '/api/booking.php' => ['post' => ['operationId' => 'bookAppointment', 'summary' => 'Request an appointment and linked service request; requires booking.write. Confirm details with the customer before submitting. Staff confirmation is pending.', 'security' => $auth,
+        'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BookingRequest']]]], 'responses' => ['201' => ['description' => 'Booking requested; not yet confirmed', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BookingResult']]]], '401' => $error, '403' => $error, '422' => $error, '429' => $error]]],
+    '/api/calendar.php' => ['get' => ['operationId' => 'getCalendar', 'summary' => 'Calendar with appointment titles, status, employee IDs and UTC times; requires calendar.read. Contains private customer information.', 'security' => $auth, 'parameters' => [$param('from', 'First local date YYYY-MM-DD; defaults to first day of current month'), $param('to', 'Last inclusive local date YYYY-MM-DD; defaults to last day of current month')], 'responses' => ['200' => ['description' => 'Calendar records in UTC', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/CalendarResult']]]], '401' => $error, '403' => $error, '422' => $error, '429' => $error]]],
+    '/api/requests.php' => ['get' => ['operationId' => 'getRequestStatus', 'summary' => 'Get the status of a linked service request using its tracking number and secret token; do not supply an API key', 'security' => $public, 'parameters' => [['name' => 'action', 'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['status'], 'default' => 'status']], $param('n', 'Tracking number', true), $param('t', 'Secret tracking token', true)], 'responses' => ['200' => $ok, '404' => $error, '429' => $error]]],
+];
+$schema = ['openapi' => '3.1.0', 'info' => ['title' => 'DoweTech Booking and Calendar API', 'version' => '1.0.0', 'description' => 'Public services and availability; scoped keys for booking and calendar. Existing live chat uses browser session CSRF and a separate chat token.'],
+    'servers' => [['url' => 'https://tech.mrjohndowe.com'], ['url' => rtrim(abs_url(''), '/')]], 'paths' => $paths,
+    'components' => ['securitySchemes' => ['apiKey' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'X-API-Key'], 'bearerKey' => ['type' => 'http', 'scheme' => 'bearer']], 'schemas' => [
+        'BookingRequest' => ['type' => 'object', 'required' => ['name', 'email', 'phone', 'start'], 'properties' => [
+            'name' => ['type' => 'string'], 'email' => ['type' => 'string', 'format' => 'email'], 'phone' => ['type' => 'string'], 'start' => ['type' => 'string', 'description' => 'Exact local slot returned by getAvailability, YYYY-MM-DD HH:MM'], 'service_id' => ['type' => 'integer'], 'category_id' => ['type' => 'integer'], 'service_label' => ['type' => 'string'], 'employee' => ['type' => 'integer'], 'notes' => ['type' => 'string'], 'budget' => ['type' => 'string'], 'purpose' => ['type' => 'string']], 'description' => 'Provide service_id or category_id and service_label; website creation requires budget and purpose.'],
+        'BookingResult' => ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean'], 'appointment_id' => ['type' => 'integer'], 'tracking' => ['type' => 'string'], 'token' => ['type' => 'string', 'description' => 'Private service request tracking secret'], 'status' => ['type' => 'string', 'enum' => ['requested']], 'start' => ['type' => 'string'], 'timezone' => ['type' => 'string']]],
+        'CalendarResult' => ['type' => 'object', 'properties' => ['ok' => ['type' => 'boolean'], 'timezone' => ['type' => 'string'], 'range_timezone' => ['type' => 'string'], 'from' => ['type' => 'string'], 'to' => ['type' => 'string'], 'truncated' => ['type' => 'boolean'], 'appointments' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => ['id' => ['type' => 'integer'], 'title' => ['type' => 'string'], 'start_at' => ['type' => 'string'], 'end_at' => ['type' => 'string'], 'status' => ['type' => 'string'], 'user_id' => ['type' => ['integer', 'null']]]]]]],
+    ]]];
+json_out($schema);
