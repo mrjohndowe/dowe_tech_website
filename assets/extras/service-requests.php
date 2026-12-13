@@ -180,7 +180,7 @@ function request_status_set(int $id, string $status, string $note, ?int $uid): b
 function request_assign(int $id, int $employeeUserId, int $byUserId): bool
 {
     $r = db_one('SELECT * FROM service_requests WHERE id = ?', [$id]);
-    $emp = db_one("SELECT u.id, u.display_name FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles ro ON ro.id = ur.role_id WHERE u.id = ? AND u.status = 'active' AND ro.slug = 'employee'", [$employeeUserId]);
+    $emp = employee_for_assignment($employeeUserId);
     if (!$r || !$emp) {
         return false;
     }
@@ -210,7 +210,19 @@ function request_attachments(int $id): array
     return db_all("SELECT * FROM attachments WHERE owner_type = 'service_request' AND owner_id = ? ORDER BY id", [$id]);
 }
 
-function employees_list(bool $onlyActive = true): array
+/** Staff profiles define the employee roster; account roles only authorize access.
+ * Keep legacy employee-role accounts selectable even if their profile is missing.
+ */
+function employees_list(bool $onlyActive = true, ?int $employeeUserId = null): array
 {
-    return db_all("SELECT u.id, u.display_name, e.job_title, e.availability_status FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id LEFT JOIN employees e ON e.user_id = u.id WHERE r.slug = 'employee'" . ($onlyActive ? " AND u.status = 'active'" : '') . ' ORDER BY u.display_name');
+    $sql = "SELECT u.id, u.display_name, e.job_title, e.availability_status FROM users u LEFT JOIN employees e ON e.user_id = u.id WHERE (e.user_id IS NOT NULL OR EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id AND r.slug = 'employee'))";
+    $params = [];
+    if ($onlyActive) { $sql .= " AND u.status = 'active'"; }
+    if ($employeeUserId !== null) { $sql .= ' AND u.id = ?'; $params[] = $employeeUserId; }
+    return db_all($sql . ' ORDER BY u.display_name, u.id', $params);
+}
+
+function employee_for_assignment(int $userId): ?array
+{
+    return $userId > 0 ? (employees_list(true, $userId)[0] ?? null) : null;
 }

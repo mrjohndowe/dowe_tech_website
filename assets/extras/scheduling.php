@@ -35,7 +35,10 @@ function schedule_slots(string $date, ?int $employeeId = null, int $minutes = 60
     if (!$h || (int)$h['is_closed']) {
         return ['ok' => true, 'slots' => [], 'message' => 'We are closed on this day. Emergency requests are still accepted online.'];
     }
-    $employees = $employeeId ? [(int)$employeeId] : array_map('intval', array_column(db_all("SELECT u.id FROM users u JOIN user_roles ur ON ur.user_id = u.id JOIN roles r ON r.id = ur.role_id WHERE r.slug = 'employee' AND u.status = 'active'"), 'id'));
+    if ($employeeId && !employee_for_assignment($employeeId)) {
+        return ['ok' => false, 'slots' => [], 'message' => 'Choose an active employee.'];
+    }
+    $employees = array_map('intval', array_column(employees_list(true, $employeeId ?: null), 'id'));
     $avail = [];
     foreach ($employees as $uid) {
         $a = db_one('SELECT * FROM employee_availability WHERE user_id = ? AND day_of_week = ?', [$uid, (int)$day->format('w')]);
@@ -89,6 +92,9 @@ function appointment_create(array $d, ?int $by = null): array
     $minutes = max(15, min(480, (int)($d['minutes'] ?? 60)));
     $end = gmdate('Y-m-d H:i:s', strtotime($start . ' UTC') + $minutes * 60);
     $uid = !empty($d['user_id']) ? (int)$d['user_id'] : null;
+    if ($uid && !employee_for_assignment($uid)) {
+        return ['ok' => false, 'error' => 'Choose an active employee.'];
+    }
     if ($uid && appointment_overlap($uid, $start, $end)) {
         return ['ok' => false, 'error' => 'That employee already has an appointment during this time.'];
     }
