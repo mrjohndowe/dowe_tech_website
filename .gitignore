@@ -1,0 +1,23 @@
+# Secrets and runtime state - never commit
+/config.php
+/storage/config.lock
+/storage/database/
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/sessions/*
+/storage/cache/*
+/storage/temporary/*
+/storage/installation/*
+/storage/certificates/
+/database/backups/sqlite/*
+/database/backups/mysql/*
+/database/sqlite/*.sqlite
+/uploads/*
+!/uploads/.htaccess
+*.sqlite
+*.sqlite3
+*.bak
+.env
+.DS_Store
+Thumbs.db
+vendor/

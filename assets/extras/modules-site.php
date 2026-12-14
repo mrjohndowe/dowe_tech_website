@@ -548,7 +548,7 @@ function mod_environment(): void
 {
     dash_start('admin', 'Environment configuration', 'env.manage');
     $editable = ['APP_NAME' => 'text', 'APP_URL' => 'url', 'APP_TIMEZONE' => 'tz', 'APP_DEBUG' => 'bool', 'SESSION_LIFETIME_MINUTES' => 'number', 'APP_DEFAULT_THEME' => 'theme', 'MAIL_ENABLED' => 'bool', 'MAIL_HOST' => 'text', 'MAIL_PORT' => 'number', 'MAIL_USERNAME' => 'text', 'MAIL_PASSWORD' => 'secret',
-        'MAIL_ENCRYPTION' => 'enc', 'MAIL_FROM_ADDRESS' => 'email', 'MAIL_FROM_NAME' => 'text', 'DB_BACKUP_ENABLED' => 'bool', 'DB_BACKUP_INTERVAL' => 'interval', 'DB_BACKUP_RETENTION_DAYS' => 'number', 'MYSQL_BACKUP_ENABLED' => 'bool', 'MYSQL_HOST' => 'text', 'MYSQL_PORT' => 'number',
+        'MAIL_ENCRYPTION' => 'enc', 'MAIL_CA_FILE' => 'text', 'MAIL_FROM_ADDRESS' => 'email', 'MAIL_FROM_NAME' => 'text', 'DB_BACKUP_ENABLED' => 'bool', 'DB_BACKUP_INTERVAL' => 'interval', 'DB_BACKUP_RETENTION_DAYS' => 'number', 'MYSQL_BACKUP_ENABLED' => 'bool', 'MYSQL_HOST' => 'text', 'MYSQL_PORT' => 'number',
         'MYSQL_DATABASE' => 'text', 'MYSQL_USERNAME' => 'text', 'MYSQL_PASSWORD' => 'secret', 'GITHUB_REPOSITORY' => 'repo', 'GITHUB_UPDATE_CHECK_ENABLED' => 'bool', 'CHAT_ENABLED' => 'bool', 'CHAT_RETENTION_DAYS' => 'number'];
     if (is_post()) {
         $ch = [];
